@@ -189,10 +189,6 @@ textarea{ resize: vertical; min-height: 60px; }
   background: var(--color-primary-soft);
   color: var(--color-primary-dark);
 }
-.radio-pill-income:has(input:checked){ border-color: var(--color-success); background: var(--color-success-soft); color: var(--color-success); }
-.radio-pill-expense:has(input:checked){ border-color: var(--color-danger); background: var(--color-danger-soft); color: var(--color-danger); }
-
-.field-inline{ flex: 1; }
 
 /* =========================================================
    LOGIN SCREEN
@@ -334,13 +330,25 @@ textarea{ resize: vertical; min-height: 60px; }
   border: none;
 }
 
-.target-row{ text-align: left; margin-bottom: var(--space-4); }
-.target-label{ display: flex; align-items: center; justify-content: space-between; font-size: 0.8rem; font-weight: 600; color: var(--color-text-muted); margin-bottom: 4px; }
-.target-value{ font-family: var(--font-display); font-size: 1.6rem; font-weight: 700; color: var(--color-text); }
-.target-form{ display: flex; gap: 8px; margin-top: 6px; flex-wrap: wrap; }
-.target-form input{ flex: 1; min-width: 140px; }
+/* Daftar target/tujuan tabungan */
+.goals-head{ display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: var(--space-3); text-align: left; }
+.goals-head h3{ font-size: 0.9rem; font-weight: 700; color: var(--color-text-muted); letter-spacing: 0; }
+.goals-list{ display: grid; gap: 8px; margin-bottom: var(--space-4); text-align: left; }
+.goals-empty{ font-size: 0.84rem; color: var(--color-text-muted); padding: 4px 0 8px; }
+.goal-card{
+  background: var(--color-surface-soft);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: 12px;
+}
+.goal-card-head{ display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+.goal-title{ margin: 0; font-size: 0.88rem; font-weight: 700; color: var(--color-text); line-height: 1.3; }
+.goal-actions{ display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+.goal-actions .actions-trigger{ width: 28px; height: 28px; }
+.goal-value{ font-family: var(--font-display); font-size: 1.12rem; font-weight: 700; margin-bottom: 8px; }
+.goal-target{ font-size: 0.76rem; font-weight: 500; color: var(--color-text-muted); }
+.goal-meta{ display: flex; justify-content: space-between; font-size: 0.72rem; color: var(--color-text-muted); margin-top: 6px; font-weight: 600; }
 
-.progress-wrap{ text-align: left; }
 .progress-track{
   height: 10px; border-radius: var(--radius-pill);
   background: var(--color-surface-soft);
@@ -353,9 +361,6 @@ textarea{ resize: vertical; min-height: 60px; }
   border-radius: var(--radius-pill);
   transition: width .5s ease;
 }
-.progress-meta{ display: flex; justify-content: space-between; margin-top: 8px; font-size: 0.8rem; color: var(--color-text-muted); }
-.progress-meta span:first-child{ font-weight: 700; color: var(--color-primary-dark); }
-
 /* Summary grid */
 .summary-grid{ display: grid; grid-template-columns: 1fr; gap: var(--space-3); margin-bottom: var(--space-5); }
 .summary-card{ margin-bottom: 0; padding: var(--space-5); }
@@ -373,15 +378,14 @@ textarea{ resize: vertical; min-height: 60px; }
 .dot-pria{ background: var(--color-secondary); }
 .dot-wanita{ background: var(--color-accent); }
 
-/* Tabs */
-.tabs{ display: flex; gap: 8px; margin-bottom: var(--space-4); overflow-x: auto; padding-bottom: 2px; }
+/* Toggle penabung (di dalam popover filter) */
 .tab-btn{
-  flex-shrink: 0;
+  flex: 0 0 auto;
   background: var(--color-surface);
   border: 1.5px solid var(--color-border-strong);
   border-radius: var(--radius-sm);
-  padding: 10px 18px;
-  font-size: 0.85rem; font-weight: 600;
+  padding: 7px 12px;
+  font-size: 0.76rem; font-weight: 600;
   color: var(--color-text-muted);
   transition: all .12s ease;
 }
@@ -393,14 +397,63 @@ textarea{ resize: vertical; min-height: 60px; }
   box-shadow: var(--shadow-sm);
 }
 
-/* Filters */
-.filters{ display: flex; gap: var(--space-3); margin-bottom: var(--space-4); }
-.filters .field{ margin-bottom: 0; }
-.filters select:disabled{ opacity: 0.5; cursor: not-allowed; }
+/* Popover filter di header tabel */
+.table-head-actions{ display: flex; align-items: center; gap: var(--space-2); }
+.filter-toggle-btn{ position: relative; width: 34px; height: 34px; flex: 0 0 auto; }
+.filter-toggle-btn.has-filters{
+  background: var(--color-accent-soft);
+  border-color: var(--color-accent-soft);
+  color: var(--color-accent-dark);
+}
+.filter-toggle-btn[aria-expanded="true"]{
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: #fff;
+}
+.filter-badge{
+  position: absolute; top: -6px; right: -6px;
+  min-width: 16px; height: 16px; padding: 0 4px;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: var(--color-accent); color: #fff;
+  border: 1.5px solid var(--color-surface); border-radius: 999px;
+  font-size: 0.62rem; font-weight: 700; line-height: 1;
+}
+.filter-panel{
+  position: absolute; top: calc(100% + 6px); right: 0;
+  width: min(540px, 100%);
+  max-height: min(70vh, 520px); overflow-y: auto;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-lg);
+  padding: var(--space-4);
+  z-index: 40;
+}
+.filter-panel-grid{ display: grid; grid-template-columns: 1fr; gap: var(--space-3); }
+.filter-panel-grid .field{ margin-bottom: 0; min-width: 0; }
+.filter-panel-grid select, .filter-panel-grid input[type="date"]{ min-height: 42px; }
+.filter-panel-grid select:disabled{ opacity: 0.5; cursor: not-allowed; }
+.filter-panel-section{ margin-top: var(--space-3); }
+.filter-panel-section .field-title{
+  display: block; margin-bottom: 6px;
+  font-size: 0.68rem; font-weight: 700;
+  text-transform: uppercase; letter-spacing: 0.08em;
+  color: var(--color-text-muted);
+}
+.filter-toggles{ display: flex; flex-wrap: wrap; gap: 6px; }
+.filter-panel-summaries{ margin-top: var(--space-3); }
+.filter-panel-summaries .filters-summary{ margin-bottom: var(--space-2); }
+.filter-panel-summaries .filters-summary:last-child{ margin-bottom: 0; }
+.filter-panel-actions{ display: flex; justify-content: flex-end; margin-top: var(--space-3); }
+
+/* Ringkasan filter dinamis (kategori & rentang tanggal) */
+.filters-summary{ margin-bottom: var(--space-3); }
+.filters-summary .summary-card{ margin-bottom: var(--space-2); }
+.filters-summary .summary-value{ font-size: 1.3rem; }
 
 /* Table card */
 .table-card{ padding: var(--space-4); }
-.table-card-head{ display: flex; align-items: center; justify-content: space-between; padding: 4px 6px 12px; }
+.table-card-head{ position: relative; display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: 4px 6px 12px; }
 .table-card-head h3{ font-size: 1.02rem; font-weight: 700; }
 .table-count{ font-size: 0.78rem; color: var(--color-text-muted); font-weight: 600; }
 
@@ -459,20 +512,39 @@ textarea{ resize: vertical; min-height: 60px; }
 .badge{ display: inline-flex; align-items: center; padding: 3px 10px; border-radius: var(--radius-sm); font-size: 0.72rem; font-weight: 700; letter-spacing: 0.01em; }
 .badge-pria{ background: var(--color-secondary-soft); color: var(--color-secondary); }
 .badge-wanita{ background: var(--color-accent-soft); color: var(--color-accent-dark); }
-.badge-pendapatan{ background: var(--color-success-soft); color: var(--color-success); }
-.badge-pengeluaran{ background: var(--color-danger-soft); color: var(--color-danger); }
 
 .row-actions{ display: flex; gap: 8px; }
-.action-btn{
-  border: 1.5px solid var(--color-border-strong);
+.row-actions .actions-trigger{ width: 30px; height: 30px; }
+
+/* Menu aksi mengambang (Edit/Hapus) */
+.action-menu{
+  position: fixed; z-index: 45;
+  min-width: 150px;
+  display: flex; flex-direction: column; gap: 2px;
+  padding: 6px;
   background: var(--color-surface);
-  border-radius: var(--radius-sm);
-  padding: 6px 12px;
-  font-size: 0.76rem; font-weight: 700;
-  color: var(--color-text-muted);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-lg);
 }
-.action-btn.edit-btn:hover{ border-color: var(--color-accent); color: var(--color-accent-dark); }
-.action-btn.delete-btn:hover{ border-color: var(--color-danger); color: var(--color-danger); }
+.action-menu-item{
+  display: block; width: 100%;
+  padding: 8px 10px;
+  border: none; border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text);
+  font-family: inherit;
+  font-size: 0.82rem; font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  transition: background .12s ease, color .12s ease;
+}
+.action-menu-item:hover,
+.action-menu-item:focus-visible{ background: var(--color-surface-soft); }
+.action-menu-item:focus-visible{ outline: 2px solid var(--color-accent); outline-offset: -2px; }
+.action-menu-item.is-danger{ color: var(--color-danger); }
+.action-menu-item.is-danger:hover,
+.action-menu-item.is-danger:focus-visible{ background: var(--color-danger-soft); }
 
 /* Floating Action Button */
 .fab{
@@ -548,7 +620,8 @@ textarea{ resize: vertical; min-height: 60px; }
    ========================================================= */
 @media (min-width: 640px){
   .content{ padding-left: var(--space-6); padding-right: var(--space-6); }
-  .summary-grid{ grid-template-columns: 1.2fr 1fr 1.4fr; }
+  .summary-grid{ grid-template-columns: 1fr 1.4fr; }
+  .filter-panel-grid{ grid-template-columns: repeat(2, 1fr); }
   .fab-text{ display: inline; }
   .fab{ padding: 16px 24px; }
 
@@ -635,79 +708,31 @@ textarea{ resize: vertical; min-height: 60px; }
 
       <hr class="divider" aria-hidden="true" />
 
-      <div class="target-row">
-        <div class="target-label">
-          <span>Target Dana Nikah</span>
-          <button id="editTargetBtn" class="icon-btn" aria-label="Ubah target dana nikah" title="Ubah target">✎</button>
-        </div>
-        <div id="targetDisplay" class="target-value">Rp 0</div>
-        <form id="targetForm" class="target-form" hidden>
-          <input type="text" inputmode="numeric" id="targetInput" placeholder="Contoh: 150.000.000" />
-          <button type="submit" class="btn btn-primary btn-xs" id="saveTargetBtn">Simpan</button>
-          <button type="button" id="cancelTargetBtn" class="btn btn-ghost btn-xs">Batal</button>
-        </form>
+      <div class="goals-head">
+        <h3>Target Tabungan</h3>
+        <button type="button" id="addGoalBtn" class="btn btn-primary btn-xs">+ Tambah Target</button>
       </div>
-
-      <div class="progress-wrap">
-        <div class="progress-track">
-          <div id="progressFill" class="progress-fill" style="width:0%"></div>
-        </div>
-        <div class="progress-meta">
-          <span id="progressPercent">0%</span>
-          <span id="progressLabel">Rp 0 dari target</span>
-        </div>
-      </div>
+      <div id="goalsList" class="goals-list"></div>
     </section>
 
     <!-- Summary Cards -->
     <section class="summary-grid">
       <div class="card summary-card summary-total">
-        <p class="summary-label">Total Tabungan Terkumpul</p>
+        <p class="summary-label">Total Tabungan Keseluruhan</p>
         <p class="summary-value" id="sumTotal">Rp 0</p>
-      </div>
-      <div class="card summary-card">
-        <p class="summary-label">Sisa Kekurangan</p>
-        <p class="summary-value" id="sumRemaining">Rp 0</p>
       </div>
       <div class="card summary-card summary-split">
         <div class="split-item">
           <span class="split-dot dot-pria" aria-hidden="true"></span>
-          <p class="summary-label">Kontribusi Pria</p>
+          <p class="summary-label">Tabungan Pria</p>
           <p class="summary-value" id="sumPria">Rp 0</p>
         </div>
         <div class="split-sep" aria-hidden="true"></div>
         <div class="split-item">
           <span class="split-dot dot-wanita" aria-hidden="true"></span>
-          <p class="summary-label">Kontribusi Wanita</p>
+          <p class="summary-label">Tabungan Wanita</p>
           <p class="summary-value" id="sumWanita">Rp 0</p>
         </div>
-      </div>
-    </section>
-
-    <!-- Tab Switcher -->
-    <section class="tabs" role="tablist" aria-label="Filter tabungan berdasarkan penabung">
-      <button class="tab-btn" data-tab="pria" role="tab" aria-selected="false">Tabungan Pria</button>
-      <button class="tab-btn" data-tab="wanita" role="tab" aria-selected="false">Tabungan Wanita</button>
-      <button class="tab-btn is-active" data-tab="gabungan" role="tab" aria-selected="true">Tabungan Gabungan</button>
-    </section>
-
-    <!-- Filters -->
-    <section class="filters">
-      <div class="field field-inline">
-        <label for="filterJenis">Jenis Transaksi</label>
-        <select id="filterJenis">
-          <option value="semua">Semua</option>
-          <option value="pendapatan">Pendapatan</option>
-          <option value="pengeluaran">Pengeluaran</option>
-        </select>
-      </div>
-      <div class="field field-inline">
-        <label for="filterKategoriPengeluaran">Kategori Pengeluaran</label>
-        <select id="filterKategoriPengeluaran" disabled>
-          <option value="semua">Semua</option>
-          <option value="Kebutuhan">Kebutuhan</option>
-          <option value="Keinginan">Keinginan</option>
-        </select>
       </div>
     </section>
 
@@ -715,7 +740,72 @@ textarea{ resize: vertical; min-height: 60px; }
     <section class="card table-card">
       <div class="table-card-head">
         <h3 id="tableTitle">Tabungan Gabungan</h3>
-        <span id="tableCount" class="table-count">0 transaksi</span>
+        <div class="table-head-actions">
+          <span id="tableCount" class="table-count">0 transaksi</span>
+          <button type="button" id="filterToggleBtn" class="icon-btn filter-toggle-btn"
+            aria-expanded="false" aria-haspopup="dialog" aria-controls="filterPanel"
+            aria-label="Buka filter" title="Filter">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor"
+              stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M4 5h16l-6.5 8v5.5L10.5 21v-8z" />
+            </svg>
+            <span id="filterActiveCount" class="filter-badge" hidden>0</span>
+          </button>
+        </div>
+
+        <!-- Popover filter transaksi -->
+        <div id="filterPanel" class="filter-panel" role="dialog" aria-label="Filter transaksi" hidden>
+          <div class="filter-panel-grid">
+            <div class="field">
+              <label for="filterGoal">Tujuan</label>
+              <select id="filterGoal">
+                <option value="semua">Semua Tujuan</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="filterKategori">Kategori</label>
+              <select id="filterKategori">
+                <option value="semua">Semua Kategori</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="filterDateFrom">Dari Tanggal</label>
+              <input type="date" id="filterDateFrom" />
+            </div>
+            <div class="field">
+              <label for="filterDateTo">Sampai Tanggal</label>
+              <input type="date" id="filterDateTo" />
+            </div>
+          </div>
+
+          <div class="filter-panel-section" role="group" aria-label="Filter penabung">
+            <span class="field-title">Penabung</span>
+            <div class="filter-toggles">
+              <button type="button" class="tab-btn" data-tab="pria" aria-pressed="false">Tabungan Pria</button>
+              <button type="button" class="tab-btn" data-tab="wanita" aria-pressed="false">Tabungan Wanita</button>
+            </div>
+          </div>
+
+          <div class="filter-panel-summaries">
+            <div class="filters-summary" id="kategoriSummaryWrap" hidden>
+              <div class="card summary-card">
+                <p class="summary-label">Total <span id="kategoriSummaryLabel">—</span></p>
+                <p class="summary-value" id="kategoriSummaryValue">Rp 0</p>
+              </div>
+            </div>
+            <div class="filters-summary" id="rangeSummaryWrap" hidden>
+              <div class="card summary-card">
+                <p class="summary-label">Total pada <span id="rangePeriod">rentang tanggal</span></p>
+                <p class="summary-value" style="color:var(--color-success)" id="rangeTotal">Rp 0</p>
+                <p class="summary-label" id="rangeCount" style="margin-top:6px;text-transform:none;letter-spacing:0;">0 transaksi</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="filter-panel-actions">
+            <button type="button" id="resetFilterBtn" class="btn btn-ghost btn-xs">Reset Filter</button>
+          </div>
+        </div>
       </div>
 
       <div class="table-scroll">
@@ -724,7 +814,7 @@ textarea{ resize: vertical; min-height: 60px; }
             <tr>
               <th>Tanggal</th>
               <th>Oleh</th>
-              <th>Jenis</th>
+              <th>Tujuan</th>
               <th>Kategori</th>
               <th>Nominal</th>
               <th>Keterangan</th>
@@ -754,6 +844,12 @@ textarea{ resize: vertical; min-height: 60px; }
   </button>
 </div>
 
+<!-- Menu aksi mengambang (Edit/Hapus) -->
+<div id="actionMenu" class="action-menu" role="menu" aria-label="Aksi" hidden>
+  <button type="button" class="action-menu-item" data-action="edit" role="menuitem">Edit</button>
+  <button type="button" class="action-menu-item is-danger" data-action="delete" role="menuitem">Hapus</button>
+</div>
+
 <!-- ======================= MODAL: TRANSAKSI ======================= -->
 <div id="modalOverlay" class="modal-overlay" hidden>
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
@@ -780,31 +876,15 @@ textarea{ resize: vertical; min-height: 60px; }
       </div>
 
       <div class="field">
-        <span class="field-title">Jenis Transaksi</span>
-        <div class="radio-group">
-          <label class="radio-pill radio-pill-income">
-            <input type="radio" name="jenis" value="pendapatan" required />
-            <span>Pendapatan</span>
-          </label>
-          <label class="radio-pill radio-pill-expense">
-            <input type="radio" name="jenis" value="pengeluaran" />
-            <span>Pengeluaran</span>
-          </label>
-        </div>
-      </div>
-
-      <div class="field" id="kategoriPendapatanWrap" hidden>
-        <label for="kategoriPendapatanInput">Kategori</label>
-        <input type="text" id="kategoriPendapatanInput" placeholder="Contoh: Gaji, Bonus, Side Job" maxlength="80" />
-      </div>
-
-      <div class="field" id="kategoriPengeluaranWrap" hidden>
-        <label for="kategoriPengeluaranInput">Kategori</label>
-        <select id="kategoriPengeluaranInput">
-          <option value="">Pilih kategori</option>
-          <option value="Kebutuhan">Kebutuhan</option>
-          <option value="Keinginan">Keinginan</option>
+        <label for="tujuanInput">Tujuan Tabungan</label>
+        <select id="tujuanInput" required>
+          <option value="">Pilih tujuan</option>
         </select>
+      </div>
+
+      <div class="field">
+        <label for="kategoriInput">Kategori</label>
+        <input type="text" id="kategoriInput" placeholder="Contoh: Gaji, Bonus, Side Job" maxlength="80" required />
       </div>
 
       <div class="field">
@@ -833,11 +913,43 @@ textarea{ resize: vertical; min-height: 60px; }
   </div>
 </div>
 
+<!-- ======================= MODAL: TARGET / TUJUAN ======================= -->
+<div id="goalModalOverlay" class="modal-overlay" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="goalModalTitle">
+    <div class="modal-head">
+      <h3 id="goalModalTitle">Tambah Target</h3>
+      <button id="closeGoalModalBtn" class="icon-btn" aria-label="Tutup">✕</button>
+    </div>
+
+    <form id="goalForm" class="modal-form">
+      <input type="hidden" id="goalIdInput" />
+
+      <div class="field">
+        <label for="goalTitleInput">Judul Target</label>
+        <input type="text" id="goalTitleInput" placeholder="Contoh: Target Dana Nikah" maxlength="80" required />
+      </div>
+
+      <div class="field">
+        <label for="goalAmountInput">Nominal Target (Rp)</label>
+        <div class="currency-wrap">
+          <span class="currency-prefix">Rp</span>
+          <input type="text" inputmode="numeric" id="goalAmountInput" placeholder="0" required />
+        </div>
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" id="cancelGoalBtn" class="btn btn-ghost btn-block">Batal</button>
+        <button type="submit" class="btn btn-primary btn-block" id="saveGoalBtn">Simpan Target</button>
+      </div>
+    </form>
+  </div>
+</div>
+
 <!-- ======================= MODAL: KONFIRMASI HAPUS ======================= -->
 <div id="confirmOverlay" class="modal-overlay" hidden>
   <div class="modal modal-confirm" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
     <h3 id="confirmTitle">Hapus transaksi ini?</h3>
-    <p class="confirm-text">Data yang sudah dihapus tidak dapat dikembalikan.</p>
+    <p id="confirmText" class="confirm-text">Data yang sudah dihapus tidak dapat dikembalikan.</p>
     <div class="modal-actions">
       <button type="button" id="cancelDeleteBtn" class="btn btn-ghost btn-block">Batal</button>
       <button type="button" id="confirmDeleteBtn" class="btn btn-danger btn-block">Ya, Hapus</button>

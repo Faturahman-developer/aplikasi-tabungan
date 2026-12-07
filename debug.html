@@ -70,16 +70,16 @@ if (client) {
       } else {
         line('✅ getSession() SELESAI. Session: ' + (data.session ? 'ADA (sudah login sebelumnya)' : 'TIDAK ADA (belum login)'), 'ok');
       }
-      line('Langkah 6: Tes query sederhana ke tabel settings…');
-      return client.from('settings').select('target_amount').eq('id', 1).maybeSingle();
+      line('Langkah 6: Tes query sederhana ke tabel goals…');
+      return client.from('goals').select('id, title, target_amount').limit(1);
     })
     .then((res) => {
       if (!res) return;
       if (res.error) {
-        line('❌ Query settings GAGAL: ' + res.error.message + ' (code: ' + (res.error.code || '-') + ')', 'fail');
+        line('❌ Query goals GAGAL: ' + res.error.message + ' (code: ' + (res.error.code || '-') + ')', 'fail');
         line('   → Kemungkinan: RLS memblokir karena belum login (ini WAJAR jika belum login), atau tabel belum dibuat / SQL migration belum dijalankan.', 'pending');
       } else {
-        line('✅ Query settings berhasil: ' + JSON.stringify(res.data), 'ok');
+        line('✅ Query goals berhasil: ' + JSON.stringify(res.data), 'ok');
       }
     })
     .catch((e) => {

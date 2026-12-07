@@ -1,18 +1,36 @@
 -- =========================================================
 -- Tabungan Nikah Bersama — Supabase schema & RLS
 -- Jalankan di Supabase Dashboard > SQL Editor (satu kali).
--- Aman dijalankan ulang (idempotent) berkat IF NOT EXISTS / OR REPLACE.
+-- Aman dijalankan ulang (idempotent) berkat IF NOT EXISTS /
+-- CREATE OR REPLACE / DROP POLICY IF EXISTS.
+--
+-- Skema ini untuk instalasi BARU. Jika project Supabase Anda
+-- sudah berisi data lama, jalankan supabase/migration-goals.sql
+-- terlebih dahulu agar data target & transaksi tidak hilang.
 -- =========================================================
 
 create extension if not exists pgcrypto;
 
 -- ---------------------------------------------------------
+-- TABLE: goals  (daftar target/tujuan tabungan — bisa banyak)
+-- ---------------------------------------------------------
+create table if not exists public.goals (
+  id            uuid primary key default gen_random_uuid(),
+  title         text not null check (char_length(trim(title)) > 0),
+  target_amount numeric(14,2) not null default 0 check (target_amount >= 0),
+  created_at    timestamptz not null default now(),
+  updated_at    timestamptz not null default now()
+);
+
+-- ---------------------------------------------------------
 -- TABLE: transactions
+-- Semua transaksi adalah pemasukan (pendapatan); tidak ada
+-- kolom "jenis" lagi. Setiap transaksi wajib punya tujuan.
 -- ---------------------------------------------------------
 create table if not exists public.transactions (
   id           uuid primary key default gen_random_uuid(),
+  goal_id      uuid not null references public.goals(id) on delete restrict,
   penabung     text not null check (penabung in ('pria', 'wanita')),
-  jenis        text not null check (jenis in ('pendapatan', 'pengeluaran')),
   kategori     text not null check (char_length(trim(kategori)) > 0),
   nominal      numeric(14,2) not null check (nominal > 0),
   tanggal      date not null,
@@ -24,21 +42,7 @@ create table if not exists public.transactions (
 
 create index if not exists transactions_tanggal_idx on public.transactions (tanggal desc);
 create index if not exists transactions_penabung_idx on public.transactions (penabung);
-create index if not exists transactions_jenis_idx on public.transactions (jenis);
-
--- ---------------------------------------------------------
--- TABLE: settings  (single-row config, id tetap = 1)
--- ---------------------------------------------------------
-create table if not exists public.settings (
-  id            smallint primary key default 1,
-  target_amount numeric(14,2) not null default 0 check (target_amount >= 0),
-  updated_at    timestamptz not null default now(),
-  constraint settings_singleton check (id = 1)
-);
-
-insert into public.settings (id, target_amount)
-values (1, 150000000)
-on conflict (id) do nothing;
+create index if not exists transactions_goal_idx on public.transactions (goal_id);
 
 -- ---------------------------------------------------------
 -- Trigger: auto-update updated_at
@@ -53,14 +57,14 @@ begin
 end;
 $$;
 
+drop trigger if exists trg_goals_updated_at on public.goals;
+create trigger trg_goals_updated_at
+  before update on public.goals
+  for each row execute function public.set_updated_at();
+
 drop trigger if exists trg_transactions_updated_at on public.transactions;
 create trigger trg_transactions_updated_at
   before update on public.transactions
-  for each row execute function public.set_updated_at();
-
-drop trigger if exists trg_settings_updated_at on public.settings;
-create trigger trg_settings_updated_at
-  before update on public.settings
   for each row execute function public.set_updated_at();
 
 -- ---------------------------------------------------------
@@ -70,9 +74,36 @@ create trigger trg_settings_updated_at
 -- akan dibuatkan akun secara manual di Supabase Dashboard, kebijakan
 -- "authenticated" sudah cukup untuk data bersama — tidak terbuka publik.
 -- ---------------------------------------------------------
+alter table public.goals enable row level security;
 alter table public.transactions enable row level security;
-alter table public.settings enable row level security;
 
+-- goals policies
+drop policy if exists "goals_select_authenticated" on public.goals;
+create policy "goals_select_authenticated"
+  on public.goals for select
+  to authenticated
+  using (true);
+
+drop policy if exists "goals_insert_authenticated" on public.goals;
+create policy "goals_insert_authenticated"
+  on public.goals for insert
+  to authenticated
+  with check (true);
+
+drop policy if exists "goals_update_authenticated" on public.goals;
+create policy "goals_update_authenticated"
+  on public.goals for update
+  to authenticated
+  using (true)
+  with check (true);
+
+drop policy if exists "goals_delete_authenticated" on public.goals;
+create policy "goals_delete_authenticated"
+  on public.goals for delete
+  to authenticated
+  using (true);
+
+-- transactions policies
 drop policy if exists "transactions_select_authenticated" on public.transactions;
 create policy "transactions_select_authenticated"
   on public.transactions for select
@@ -98,19 +129,6 @@ create policy "transactions_delete_authenticated"
   to authenticated
   using (true);
 
-drop policy if exists "settings_select_authenticated" on public.settings;
-create policy "settings_select_authenticated"
-  on public.settings for select
-  to authenticated
-  using (true);
-
-drop policy if exists "settings_update_authenticated" on public.settings;
-create policy "settings_update_authenticated"
-  on public.settings for update
-  to authenticated
-  using (true)
-  with check (true);
-
 -- Catatan: tidak ada policy untuk role "anon" sama sekali, sehingga
 -- siapa pun yang belum login (termasuk lewat anon key) tidak bisa
 -- membaca maupun menulis data. Ini yang mencegah database "terbuka
@@ -124,24 +142,26 @@ do $$
 begin
   if not exists (
     select 1 from pg_publication_tables
-    where pubname = 'supabase_realtime' and tablename = 'transactions'
+    where pubname = 'supabase_realtime' and tablename = 'goals'
   ) then
-    execute 'alter publication supabase_realtime add table public.transactions';
+    execute 'alter publication supabase_realtime add table public.goals';
   end if;
 
   if not exists (
     select 1 from pg_publication_tables
-    where pubname = 'supabase_realtime' and tablename = 'settings'
+    where pubname = 'supabase_realtime' and tablename = 'transactions'
   ) then
-    execute 'alter publication supabase_realtime add table public.settings';
+    execute 'alter publication supabase_realtime add table public.transactions';
   end if;
 end $$;
 
 -- ---------------------------------------------------------
 -- SEED DATA CONTOH (OPSIONAL — TIDAK DIJALANKAN OTOMATIS OLEH APLIKASI)
 -- Uncomment & jalankan manual di SQL Editor jika ingin data contoh.
+-- Pastikan sudah ada minimal satu baris di public.goals, lalu ganti
+-- '<GOAL_ID>' dengan id target yang dituju.
 -- ---------------------------------------------------------
--- insert into public.transactions (penabung, jenis, kategori, nominal, tanggal, keterangan)
+-- insert into public.transactions (goal_id, penabung, kategori, nominal, tanggal, keterangan)
 -- values
---   ('pria',   'pendapatan', 'Gaji Bulanan', 5000000, current_date, 'Contoh data — silakan hapus'),
---   ('wanita', 'pendapatan', 'Bonus Kerja',  3500000, current_date, 'Contoh data — silakan hapus');
+--   ('<GOAL_ID>', 'pria',   'Gaji Bulanan', 5000000, current_date, 'Contoh data — silakan hapus'),
+--   ('<GOAL_ID>', 'wanita', 'Bonus Kerja',  3500000, current_date, 'Contoh data — silakan hapus');
